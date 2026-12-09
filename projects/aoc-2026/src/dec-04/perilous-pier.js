@@ -153,3 +153,60 @@ const result = damagedBarCodes.reduce((instructionCount, nextCode) => {
 }, 0);
 console.log(`part 1 - ${result}`);
 assert(result === 8039);
+
+const bigCode = input
+  .trim()
+  .split('\n')
+  .join('');
+
+console.log(`big code recursive time complexity ceiling: ${'roygbv'.length}^${bigCode.length}`);
+
+function testSolutionOfLength(barcode, instructionCount) {
+  // to check if there's a solution at a given length:
+  // push length empty strings into a solution array
+  const instructionPlaceholders = new Array(bigCode.length).fill('');
+
+  // then, for each character in the big code:
+  let barcodeIndex = -1;
+  while(barcodeIndex < barcode.length - 1) {
+    barcodeIndex++;
+    const currentColor = barcode.charAt(barcodeIndex);
+    // a valid solution must be illegible ("?"); OR
+    if (currentColor === '?') {
+      continue;
+    }
+
+    const instructionIndex = barcodeIndex % instructionCount;
+    if (instructionPlaceholders[instructionIndex] === '') {
+      // OR: a valid solution must include the color at the equivalent position in big code.
+      instructionPlaceholders[instructionIndex] = currentColor;
+      // console.log('continue after setting solution @', instructionIndex, 'to', instructionPlaceholders[instructionIndex], '(', currentColor, ')');
+      continue;
+    }
+
+    // if the candidate solution ever doesn't match the equivalent position in big code,
+    // stop evaluating it
+    if (instructionPlaceholders[instructionIndex] !== currentColor) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// for (at most) length of big code:
+// check if there's a solution at that length
+let part2Length = 1;
+while(part2Length < bigCode.length) {
+  const hasSolution = testSolutionOfLength(bigCode, part2Length);
+  if (hasSolution) {
+    break;
+  }
+  part2Length++;
+}
+
+/**
+ * with thanks to:
+ * https://github.com/JoanaBLate/advent-of-code-js/blob/f8aac92db75faf346810a91d8ad6de5b044e868e/2026/day04-solve2.js
+ */
+console.log('part 2 -', part2Length);
+assert(part2Length === 1765);
