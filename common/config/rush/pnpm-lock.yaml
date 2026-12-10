@@ -18,9 +18,18 @@ importers:
       '@trshcmpctr/eslint-config-node':
         specifier: workspace:*
         version: link:../eslint-config-node
+      '@trshcmpctr/eslint-config-typescript':
+        specifier: workspace:*
+        version: link:../eslint-config-typescript
       '@trshcmpctr/markdownlint-config':
         specifier: workspace:*
         version: link:../markdownlint-config
+      '@trshcmpctr/typescript':
+        specifier: workspace:*
+        version: link:../typescript
+      '@types/node':
+        specifier: ~24.19.1
+        version: 24.19.2
       eslint:
         specifier: ~9.39.1
         version: 9.39.5(supports-color@8.1.1)
