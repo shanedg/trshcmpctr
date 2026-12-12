@@ -1,195 +1,193 @@
 import { equal } from 'node:assert';
 import { getProblemInput } from '../get-problem-input.ts';
 
-const input = await getProblemInput();
-// const input = `7-8
-// 6-9,8
-// 1-4,6
-// 5-7,6,2
-// 9-2,4
-// 3-1
-// 8-3`;
+/**
+ * Simple connected light node
+ */
+interface Light {
+  /**
+   * Light id
+   */
+  id: number;
+  /**
+   * Ids of connected lights
+   */
+  edges: number[];
+}
 
-// 4--9--2
-// |  |  |
-// 1--6--5
-// |  |  |
-// 3--8--7
+/**
+ * Create a connected light node
+ * @param id
+ * @param edges
+ * @returns Connected light node
+ */
+function makeLight(id: number, edges: number[]): Light {
+  return { id, edges };
+}
 
-function readInstruction(instruction: string) {
+/**
+ * Parse instruction data
+ * @param instruction "<id>-<comma-separated-connected-ids>"
+ * @returns Connected light node 
+ */
+function parseInstruction(instruction: string) {
   const [id, connections] = instruction.split('-');
-  return {
-    id: parseInt(id),
-    edges: connections.split(',').map(Number),
-  };
+  return makeLight(parseInt(id), connections.split(',').map(Number));
 }
 
-class Light {
-  public id;
-  public edges;
-
-  constructor(id: number, edges: number[]) {
-    this.id = id;
-    this.edges = edges;
-  }
-
-  addEdge(to: number) {
-    if (this.edges.includes(to)) { return; }
-    this.edges.push(to);
-  }
-}
-
-type LightMap = Map<number, Light>;
-
-function populateLights(instructions: string[]) {
+/**
+ * Build a map of connected lights
+ * @param instructions
+ * @returns Connected light map
+ */
+function populateConnectedLights(instructions: string[]) {
   const lights = new Map<number, Light>();
   for (const instruction of instructions) {
-    const { id, edges } = readInstruction(instruction);
-    lights.set(id, new Light(id, edges));
+    const { id, edges } = parseInstruction(instruction);
+    lights.set(id, makeLight(id, edges));
+    // Add an entry for any lights referenced as connections
     edges.forEach(e => {
       if (lights.has(e)) { return; }
-      lights.set(e, new Light(e, [id]));
+      lights.set(e, makeLight(e, [id]));
     });
   }
-
-  lights.forEach(light => {
-    light.edges.forEach(edge => {
+  // Follow-up pass to comple all connections
+  // TODO: Can this happen above in a single pass?
+  lights.forEach(({ edges, id }) => {
+    edges.forEach(edge => {
       const match = lights.get(edge);
-      if (match) {
-        match.addEdge(light.id);
+      if (match && !match.edges.includes(id)) {
+        match.edges.push(id);
       }
     });
   });
   return lights;
 }
 
-function followBorderToAnotherCorner(lights: LightMap, startCorner: Light) {
+type ConnectedLights = Map<number, Light>;
+
+/**
+ * Walk connected lights from one corner to another to measure the grid size
+ * @param lights Connected light map
+ * @param startCorner Any arbitrary corner light
+ * @returns Square grid size
+ */
+function countDistanceToNextCorner(lights: ConnectedLights, startCorner: Light) {
+  const visited = new Set([startCorner.id]);
   // Start corner counts as 1
-  let distance = 1;
   let currentLight = startCorner;
-  const lightsVisited = new Set([startCorner.id]);
+  let distance = 1;
   do {
-    const cornerCandidateId = currentLight.edges.find(e => {
-      if (lightsVisited.has(e)) {
+    const cornerCandidate = currentLight.edges.find(e => {
+      if (visited.has(e)) {
         return false;
       }
       return lights.get(e)?.edges.length === 2;
     });
-    if (cornerCandidateId) {
+    if (cornerCandidate) {
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- id guarantees map entry
-      currentLight = lights.get(cornerCandidateId)!;
+      currentLight = lights.get(cornerCandidate)!;
     }
-    const borderCandidateId = currentLight.edges.find(e => {
-      if (lightsVisited.has(e)) {
+    const borderCandidate = currentLight.edges.find(e => {
+      if (visited.has(e)) {
         return false;
       }
       return lights.get(e)?.edges.length === 3;
     });
-    if (!cornerCandidateId && borderCandidateId) {
+    if (!cornerCandidate && borderCandidate) {
       // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- id guarantees map entry
-      currentLight = lights.get(borderCandidateId)!;
+      currentLight = lights.get(borderCandidate)!;
     }
-    if (!cornerCandidateId && !borderCandidateId) {
+    if (!cornerCandidate && !borderCandidate) {
       throw new Error('attn: unable to find connected corner or border');
     }
-    lightsVisited.add(currentLight.id);
+    visited.add(currentLight.id);
     distance++;
   } while (currentLight.edges.length !== 2);
   return distance;
 }
 
-function findCenter(lights: LightMap, size: number, startCorner: Light) {
+/**
+ * Walk connected lights diagonally from one corner to find the grid center
+ * @param lights Map of connected lights
+ * @param size Square grid size
+ * @param startCorner Any arbitrary corner
+ * @returns Center light id
+ */
+function findCenter(lights: ConnectedLights, size: number, startCorner: Light) {
+  const lightsVisited = new Set([startCorner.id]);
   const middle = Math.ceil(size / 2);
+
   let distance = 1;
   let currentLight = startCorner;
-  let previousAdjacentEdgeIds: number[] = [];
-  const lightsVisited = new Set([startCorner.id]);
+  let lastVisitedEdges: number[] = [];
+
   do {
-    if (currentLight.id === startCorner.id) {
-      // for corner: diagonal is:
-      // connected to both corner borders
-      // AKA shares edges with both borders
-      const cornerBorderIds = currentLight.edges.filter(edge => {
-        return lights.get(edge)?.edges.length === 3;
-      });
-      if (cornerBorderIds.length !== 2) {
-        throw new Error('attn: unexpected number of border edges');
+    // Corner lights are only connected to two border lights.
+    // So the diagonal light has two edges in common with both corner neighbors.
+    // Then, diagonal from interior lights:
+    // - must not be visited yet; and
+    // - must be connected to two un-visited neighbors.
+    // There should only be two un-visited candidates in either case.
+    const unVisitedNeighbors = currentLight.edges
+      .filter(edge => {
+        return !lastVisitedEdges.includes(edge);
+      })
+      // Safe to cast because presence of id guarantees map entry
+      .map(id => lights.get(id)) as Light[];
+    if (unVisitedNeighbors.length !== 2 || !unVisitedNeighbors.every(Boolean)) {
+      throw new Error('attn: unexpected number of un-visited neighbors');
+    }
+    const [neighbor1, neighbor2] = unVisitedNeighbors;
+    for (const id of neighbor1.edges) {
+      if (lightsVisited.has(id)) {
+        continue;
       }
-      const [b1Id, b2Id] = cornerBorderIds;
-      const b1Light = lights.get(b1Id);
-      const b2Light = lights.get(b2Id);
-      if (!b1Light || !b2Light) {
-        throw new Error('attn: missing border lights');
-      }
-      for (const id of b1Light.edges) {
-        if (lightsVisited.has(id)) {
-          continue;
-        }
-        if (b2Light.edges.includes(id)) {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- id guarantees map entry
-          currentLight = lights.get(id)!;
-          previousAdjacentEdgeIds = [...cornerBorderIds];
-          break;
-        }
-      }
-    } else {
-      // for interior: diagonal is:
-      // not visited yet and conneted to two interiors
-      const nextAdjacentEdgeIds = currentLight.edges.filter(edge => {
-        return !previousAdjacentEdgeIds.includes(edge);
-      });
-      if (nextAdjacentEdgeIds.length !== 2) {
-        throw new Error('attn: unexpected number of adjacent edges');
-      }
-      const [e1Id, e2Id] = nextAdjacentEdgeIds;
-      const e1Light = lights.get(e1Id);
-      const e2Light = lights.get(e2Id);
-      if (!e1Light || !e2Light) {
-        throw new Error('attn: missing adjacent lights');
-      }
-      for (const id of e1Light.edges) {
-        if (lightsVisited.has(id)) {
-          continue;
-        }
-        if (e2Light.edges.includes(id)) {
-          // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- id guarantees map entry
-          currentLight = lights.get(id)!;
-          previousAdjacentEdgeIds = [...nextAdjacentEdgeIds];
-          break;
-        }
+      if (neighbor2.edges.includes(id)) {
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- id guarantees map entry
+        currentLight = lights.get(id)!;
+        lastVisitedEdges = unVisitedNeighbors.map(({ id }) => id);
+        break;
       }
     }
+
     lightsVisited.add(currentLight.id);
     distance++;
   } while (distance < middle);
   return currentLight.id;
 }
 
-function part1() {
-  const instructions = input.split('\n');
-  const lights = populateLights(instructions);
+/**
+ * Solve Day 6 - Part 1
+ * @param instructions From input data
+ * @returns Center light id
+ */
+function part1(instructions: string[]) {
+  const connectedLights = populateConnectedLights(instructions);
 
   const arbitraryStartingCorner = Array
-    .from(lights.values())
+    .from(connectedLights.values())
     // A corner can only ever have 2 orthogonal edges
     .find((l) => l.edges.length === 2);
   if (!arbitraryStartingCorner) {
     throw new Error('attn: unable to find a starting corner');
   }
 
-  const squareSize = followBorderToAnotherCorner(lights, arbitraryStartingCorner);
+  const squareSize = countDistanceToNextCorner(connectedLights, arbitraryStartingCorner);
   if (squareSize % 2 === 0) {
     throw new Error('attn: square must be odd size to have a center');
   }
 
-  const center = findCenter(lights, squareSize, arbitraryStartingCorner);
+  const center = findCenter(connectedLights, squareSize, arbitraryStartingCorner);
   return center;
 }
 
-function main() {
-  const center = part1();
+async function main() {
+  const input = await getProblemInput();
+  const instructions = input.split('\n');
+  const center = part1(instructions);
   console.log('part 1 -', center);
   equal(center, 700);
 }
 
-main();
+void main();
