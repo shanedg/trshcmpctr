@@ -182,12 +182,220 @@ function part1(instructions: string[]) {
   return center;
 }
 
+/**
+ * Fill in rows x columns square grid of connected lights
+ * @param lights Connected grid lights
+ * @returns Light grid
+ */
+function walkAllConnectedLights(lights: ConnectedLights) {
+  // Pick a corner to start on
+  const startingCorner = Array
+    .from(lights.values())
+    // A corner can only ever have 2 orthogonal edges
+    .find((l) => l.edges.length === 2);
+  if (!startingCorner) {
+    throw new Error('attn: unable to find a starting corner');
+  }
+  const squareSize = countDistanceToNextCorner(lights, startingCorner);
+
+  // Pre-fill grid with a non-null light
+  const grid: Light[][] = [];
+  for (let y = 0; y < squareSize; y++) {
+    const loadRow = [];
+    for (let x = 0; x < squareSize; x++) {
+      loadRow.push(startingCorner);
+    }
+    grid.push(loadRow);
+  }
+
+  const visited = new Set<number>();
+  let currentLight: Light = startingCorner;
+  let rowStart: Light = startingCorner;
+  let row = 0;
+  let column = 0;
+
+  // Start walking
+  do {
+    do {
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- ???
+      grid[row][column] = currentLight!;
+      visited.add(currentLight.id);
+      const nextLightId = currentLight.edges.find(candidateEdgeId => {
+        if (visited.has(candidateEdgeId)) {
+          return false;
+        }
+        const candidateLight = lights.get(candidateEdgeId);
+        const candidateEdgeCount = candidateLight?.edges.length;
+        // Check that the candidate light has a visited neighbor that isn't the current light
+        const candidateVisitedNeighbors = candidateLight?.edges.filter(e => {
+          if (row !== 0 && e === currentLight.id) {
+            return false;
+          }
+          return visited.has(e);
+        });
+        if (row !== 0 && candidateVisitedNeighbors?.length !== 1) {
+          return false;
+        }
+        if (row !== 0) {
+          return candidateEdgeCount && candidateEdgeCount >= 2;
+        }
+        return candidateEdgeCount && candidateEdgeCount > 1 && candidateEdgeCount < 4;
+      });
+      column++;
+      if (nextLightId) {
+        // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- !!!
+        currentLight = lights.get(nextLightId)!;
+      }
+    } while (column < squareSize);
+
+    // Reset to start of row
+    const nextStartId = rowStart.edges.find(e => {
+      if (visited.has(e)) {
+        return false;
+      }
+      return true;
+    });
+    column = 0;
+    row++;
+    if (nextStartId) {
+      // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- !!!
+      currentLight = lights.get(nextStartId)!;
+      rowStart = currentLight;
+    }
+  } while (row < squareSize);
+  return grid;
+}
+
+interface GridCoordinate {
+  row: number;
+  column: number;
+}
+
+interface GridDistance {
+  rows: number;
+  columns: number;
+}
+
+/**
+ * 
+ * @param coord Coordinate to flip
+ * @param coord.row
+ * @param coord.column
+ * @param size Square grid size
+ * @param gridFlips Number of grid inversions (basically 3 possible combinations)
+ * @returns New flipped coordinates
+ */
+function flipSquareCoordinate({ row, column, }: GridCoordinate, size: number, gridFlips: number): GridCoordinate {
+  switch(gridFlips % 4) {
+  case 1:
+    return { row, column: size - column };
+  case 2:
+    return { row: size - row, column: size - column };
+  case 3:
+    return { row: size - row, column };
+  default:
+    return { row, column };
+  }
+}
+
+/**
+ * Find the grid coordinates for the given light id
+ * @param id Id to search for
+ * @param grid Light grid
+ * @returns Coordinates for the light with id
+ */
+function findIdInGrid(id: number, grid: Light[][]) {
+  let coords: GridCoordinate = { row: -1, column: -1 };
+  for (let r = 0; r < grid.length; r++) {
+    for (let c = 0; c < grid[0].length; c++) {
+      if (grid[r][c].id === id) {
+        coords = { row: r, column: c };
+      }
+    }
+  }
+  return coords;
+}
+
+/**
+ * Calculate relative grid distance between two coordinates
+ * @param coord1 Starting coordinate
+ * @param coord2 Ending coordinate
+ * @returns Grid distance between the coordinates
+ */
+function getCoordinateDistance(coord1: GridCoordinate, coord2: GridCoordinate): GridDistance {
+  return {
+    rows: coord1.row - coord2.row,
+    columns: coord1.column - coord2.column,
+  };
+}
+
+/**
+ * Solve Day 6 - Part 2
+ * With thanks to: https://www.youtube.com/watch?v=s4xSHrHtA6s
+ * @param instructions From input data
+ * @returns Coordinates of light with id=2026
+ */
+function part2(instructions: string[]) {
+  const connectedLights = populateConnectedLights(instructions);
+  const squareSize = Math.sqrt(connectedLights.size);
+  const grid = walkAllConnectedLights(connectedLights);
+
+  const knownId1 = { row: 47, column: 30, };
+  const knownId2 = { row: 29, column: 59, };
+  const knownId3 = { row: 56, column: 35, };
+
+  const id1RelativeToId2 = getCoordinateDistance(knownId1, knownId2);
+  const id1RelativeToId3 = getCoordinateDistance(knownId1, knownId3);
+  const id2RelativeToId3 = getCoordinateDistance(knownId2, knownId3);
+
+  const [actualId1, actualId2, actualId3] = [1, 2, 3].map(id => findIdInGrid(id, grid));
+
+  let rotations = 0;
+  let rotated1 = flipSquareCoordinate(actualId1, squareSize, rotations);
+  for (; rotations < 4; rotations++) {
+    rotated1 = flipSquareCoordinate(actualId1, squareSize, rotations);
+    const rotated2 = flipSquareCoordinate(actualId2, squareSize, rotations);
+    const rotated3 = flipSquareCoordinate(actualId3, squareSize, rotations);
+
+    const actualId1RelativeId2 = getCoordinateDistance(rotated1, rotated2);
+    const actualID2RelativeId3 = getCoordinateDistance(rotated2, rotated3);
+    const actualId1RelativeToId3 = getCoordinateDistance(rotated1, rotated3);
+    
+    if (
+      actualId1RelativeId2.rows !== id1RelativeToId2.rows ||
+      actualId1RelativeId2.columns !== id1RelativeToId2.columns ||
+      actualId1RelativeToId3.rows !== id1RelativeToId3.rows ||
+      actualId1RelativeToId3.columns !== id1RelativeToId3.columns ||
+      actualID2RelativeId3.rows !== id2RelativeToId3.rows ||
+      actualID2RelativeId3.columns !== id2RelativeToId3.columns
+    ) {
+      continue;
+    } else {
+      break;
+    }
+  }
+
+  const knownTranslationForId1 = getCoordinateDistance(knownId1, rotated1);
+  
+  const actualId2026 = findIdInGrid(2026, grid);
+  const rotatedId2026 = flipSquareCoordinate(actualId2026, squareSize, rotations);
+  const translatedId2026 = {
+    row: rotatedId2026.row + knownTranslationForId1.rows,
+    column: rotatedId2026.column + knownTranslationForId1.columns,
+  };
+  return `${translatedId2026.row.toString()},${translatedId2026.column.toString()}`;
+}
+
 async function main() {
   const input = await getProblemInput();
   const instructions = input.split('\n');
   const center = part1(instructions);
   console.log('part 1 -', center);
   equal(center, 700);
+
+  const lightId2026Coordinates = part2(instructions);
+  console.log('part 2 -', lightId2026Coordinates);
+  equal(lightId2026Coordinates, '34,50');
 }
 
 void main();
