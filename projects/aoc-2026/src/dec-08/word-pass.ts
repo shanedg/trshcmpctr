@@ -3,7 +3,6 @@ import { equal } from 'node:assert';
 import { getProblemInput } from '../get-problem-input.ts';
 
 function extendPasswordByStep(previous: string, step: number) {
-  if (step > previous.length) throw new Error(`attn: unexpected password length for step ${step.toString()}: ${previous}`);
   const nextExtension = Array
     .from(previous.slice(step - 1, step + step - 1))
     .toReversed()
@@ -55,6 +54,13 @@ async function main() {
   const password = extendedSeed.slice(passwordStart - 1, passwordStart + passwordLength - 1);
   console.log(`part 1 - password: ${password}`);
   equal(password, 'shjgrcqwhjqcshqc');
+
+  const part2PasswordStart = passwordStart + 100000000000000;
+  // Naive attempt at part 2 does not complete, eventually throws:
+  // RangeError: Invalid string length
+  const part2ExtendedSeed = generateExtendedPasswordOfAtLeastLength(seed, part2PasswordStart + passwordLength);
+  const password2 = part2ExtendedSeed.slice(part2PasswordStart - 1, part2PasswordStart + passwordLength - 1);
+  console.log(`part 2 - password: ${password2}`);
 }
 
 void main();
