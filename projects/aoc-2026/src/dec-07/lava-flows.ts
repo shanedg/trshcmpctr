@@ -1,9 +1,12 @@
-import { equal } from 'node:assert';
+/* eslint-disable @eslint-community/eslint-comments/disable-enable-pair -- CONFLICT */
+/* eslint-disable @typescript-eslint/non-nullable-type-assertion-style -- CONFLICT */
+/* eslint-disable @typescript-eslint/prefer-nullish-coalescing -- CONFLICT */
+import { deepEqual, equal } from 'node:assert';
 import { getProblemInput } from '../get-problem-input.ts';
 
-interface Rule {
+interface RuleCommon {
   operation: 'at' | 'from' | 'between';
-  subject: string;
+  subjectId: string;
 }
 
 interface RuleWithCoordinates {
@@ -11,74 +14,36 @@ interface RuleWithCoordinates {
   y: number;
 }
 
-type AtRule = Rule & RuleWithCoordinates & {
+type AtRule = RuleCommon & RuleWithCoordinates & {
   operation: 'at';
 };
 
-type FromRule = Rule & RuleWithCoordinates & {
+type FromRule = RuleCommon & RuleWithCoordinates & {
   operation: 'from';
-  location: string;
+  fromId: string;
 };
 
-type BetweenRule = Rule & {
+type BetweenRule = RuleCommon & {
   operation: 'between';
-  location1: string;
-  location2: string;
+  betweenId1: string;
+  betweenId2: string;
 };
+
+type FromOrBetweenRule = FromRule | BetweenRule;
 
 type Instruction = AtRule | FromRule | BetweenRule;
-
-type InstructionCache = Record<string, Instruction>;
-
-/**
- * Collect instruction data from the problem input
- * @param instructions Problem input
- * @returns Instruction dictionary
- */
-function collectInstructions(instructions: string[]) {
-  const instructionCache: InstructionCache = {};
-  instructions.forEach(instruction => {
-    const [name, operation] = instruction.split(' is ');
-    if (operation.startsWith('at')) {
-      const [x, y] = operation.split('at ')[1].split(',');
-      instructionCache[name] = {
-        subject: name,
-        operation: 'at',
-        x: parseInt(x),
-        y: parseInt(y),
-      };
-      return;
-    }
-    if (operation.startsWith('+') || operation.startsWith('-')) {
-      const [delta, location] = operation.split(' from ');
-      const [x, y] = delta.split(',');
-      instructionCache[name] = {
-        subject: name,
-        operation: 'from',
-        x: parseInt(x),
-        y: parseInt(y),
-        location,
-      };
-      return;
-    }
-    if (operation.startsWith('between')) {
-      const [location1, location2] = operation.split('between ')[1].split(' and ');
-      instructionCache[name] = {
-        subject: name,
-        operation: 'between',
-        location1,
-        location2,
-      };
-      return;
-    }
-  });
-  return instructionCache;
-}
 
 interface Coordinate {
   x: number;
   y: number;
 }
+
+interface Replacement {
+  search: string;
+  replaceWith: string;
+}
+
+type KnownCoordinates = Map<string, Coordinate>;
 
 /**
  * Add two coordinates together
@@ -107,59 +72,36 @@ function findHalfwayPoint(coordinate1: Coordinate, coordinate2: Coordinate): Coo
 }
 
 /**
- * Find the coordinates for a given location
- * @param name Unique location name
- * @param instructions Instruction dictionary
- * @returns Location coordinates
- */
-function findCoordinate(name: string, instructions: InstructionCache): Coordinate {
-  const target = instructions[name];
-  if (target.operation === 'at') {
-    const { x, y } = target;
-    return { x, y};
-  }
-  if (target.operation === 'from') {
-    const { x, y, location } = target;
-    return addCoordinates({ x, y }, findCoordinate(location, instructions));
-  }
-  const { location1, location2 } = target;
-  return findHalfwayPoint(
-    findCoordinate(location1, instructions),
-    findCoordinate(location2, instructions)
-  );
-}
-
-/**
  * TODO: Rework prompted by Part 2
  * @param instructions Problem input
  * @returns List of structured rules
  */
-function collectInstructionsExhaustively(instructions: string[]): Instruction[] {
+function collectRulesExhaustively(instructions: string[]): Instruction[] {
   return instructions.map(instruction => {
-    const [subject, rule] = instruction.split(' is ');
+    const [subjectId, rule] = instruction.split(' is ');
     if (rule.startsWith('+') || rule.startsWith('-')) {
-      const [coords, location] = rule.split(' from ');
-      const [x, y] = coords.split(',');
+      const [coordinates, fromId] = rule.split(' from ');
+      const [x, y] = coordinates.split(',');
       return {
-        subject,
+        subjectId,
         operation: 'from',
-        location,
+        fromId,
         x: parseInt(x),
         y: parseInt(y),
       };
     }
     if (rule.startsWith('between')) {
-      const [location1, location2] = rule.split('between ')[1].split(' and ');
+      const [betweenId1, betweenId2] = rule.split('between ')[1].split(' and ');
       return {
-        subject,
+        subjectId,
         operation: 'between',
-        location1,
-        location2,
+        betweenId1,
+        betweenId2,
       };
     }
     const [x, y] = rule.split('at ')[1].split(',');
     return {
-      subject,
+      subjectId,
       operation: 'at',
       x: parseInt(x),
       y: parseInt(y),
@@ -167,340 +109,518 @@ function collectInstructionsExhaustively(instructions: string[]): Instruction[] 
   });
 }
 
-// function reverseFind(name: string, rules: Instruction[], knownLocations: Map<string, Coordinate>): Coordinate {
-//   const nonSubjectLocations = rules.filter(rule => {
-//     switch (rule.operation) {
-//     // case 'from':
-//     //   return rule.location === name;
-//     case 'between':
-//       return rule.location1 === name || rule.location2 === name;
-//     default:
-//       return false;
-//     }
-//   });
-//   if (nonSubjectLocations.length < 1 || nonSubjectLocations.length > 1) {
-//     console.log('non-subject locations:', nonSubjectLocations);
-//     throw new Error('attn: omg how to HANDLE???');
-//   }
-//   // const [onlyHope] = nonSubjectLocations;
-//   // const onlyHope = nonSubjectLocations[0] as BetweenRule;
-//   const onlyHope = nonSubjectLocations[nonSubjectLocations.length - 1] as BetweenRule;
-//   // const knownSubject = knownLocations.get(onlyHope.subject);
-//   // const knownEnd = knownLocations.get(onlyHope.location1 === name ? onlyHope.location2 : onlyHope.location1);
-//   const knownSubject = findCoordinateExhaustive(onlyHope.subject, rules, knownLocations);
-//   const knownEnd = findCoordinateExhaustive(onlyHope.location1 === name ? onlyHope.location2 : onlyHope.location1, rules, knownLocations);
-//   const delta = addCoordinates(knownSubject, { x: -knownEnd.x, y: -knownEnd.y });
-//   const inferredEnd = addCoordinates(knownSubject, delta);
-//   // return addCoordinates(knownSubject, delta);
-//   knownLocations.set(onlyHope.location1 === name ? onlyHope.location1 : onlyHope.location2, inferredEnd);
-//   return inferredEnd;
-// }
+/**
+ * Check if one coordinate is equal to another
+ * @returns Whether provided coordinates are equivalent
+ */
+function testCoordinateEquality({ x: x1, y: y1 }: Coordinate, {x: x2, y: y2 }: Coordinate) {
+  return x1 === x2 && y1 === y2;
+}
 
 /**
  * TODO:
- * @param name
- * @param exhaustiveRules
- * @param knownLocations
- * @returns
+ * @param rules Problem input
+ * @returns Map of location ids to coordinates
  */
-function findCoordinateExhaustive(name: string, exhaustiveRules: Instruction[], knownLocations: Map<string, Coordinate>): Coordinate {
-  const known = knownLocations.get(name);
-  if (known) {
-    return known;
-  }
-  const subjectRules = exhaustiveRules.filter(rule => rule.subject === name);
-  if (subjectRules.length === 0) {
-    throw new Error('attn: not implemented!');
-    // return reverseFind(name, exhaustiveRules, knownLocations);
-  }
-  if (subjectRules.length > 1) {
-    console.log('subject rules:', subjectRules);
-    throw new Error('attn: how to handle????');
-  }
-  const [rule] = subjectRules;
-  if (rule.operation === 'at') {
-    return { x: rule.x, y: rule.y };
-  }
-  if (rule.operation === 'from') {
-    const from = addCoordinates({ x: rule.x, y: rule.y }, findCoordinateExhaustive(rule.location, exhaustiveRules, knownLocations));
-    knownLocations.set(rule.subject, from);
-    return from;
-  }
-  const middle = findHalfwayPoint(
-    findCoordinateExhaustive(rule.location1, exhaustiveRules, knownLocations),
-    findCoordinateExhaustive(rule.location2, exhaustiveRules, knownLocations)
-  );
-  knownLocations.set(rule.subject, middle);
-  return middle;
+function populateInitialCoordinates(rules: AtRule[]) {
+  const knownLocationCoordinates: KnownCoordinates = new Map();
+  rules.forEach(rule => {
+    if (knownLocationCoordinates.has(rule.subjectId)) {
+      // Assumption: no duplicate subject ids
+      throw new Error('attn: duplicate known subject id in at-rules');
+    }
+    if (Array.from(knownLocationCoordinates.entries()).some(([, knownCoordinates]) => testCoordinateEquality(knownCoordinates, { x: rule.x, y: rule.y }))) {
+      // Assumption: no duplicate coordinates
+      throw new Error('attn: duplicate known location coordinates in at-rules');
+    }
+    knownLocationCoordinates.set(rule.subjectId, { x: rule.x, y: rule.y });
+  });
+  return knownLocationCoordinates;
 }
 
-interface Replacement {
-  find: string;
-  replaceWith: string;
+/**
+ * TODO:
+ * @param rule
+ * @param replacements
+ * @param knownCoordinates
+ * @returns
+ */
+function processFromRule(rule: FromRule, replacements: Replacement[], knownCoordinates: KnownCoordinates) {
+  // FROM
+  const knownSubject = knownCoordinates.get(rule.subjectId);
+  const knownFrom = knownCoordinates.get(rule.fromId);
+  // Nothing to do for a solved rule
+  if (knownSubject && knownFrom) return;
+  // Nothing to do for an un-solveable rule
+  if (!knownSubject && !knownFrom) return;
+  // Derive unknown SUBJECT via known FROM
+  if (!knownSubject && knownFrom) {
+    const newCoordinates = addCoordinates(knownFrom, { x: rule.x, y: rule.y });
+    const duplicateCoordinatesTuple = Array.from(knownCoordinates.entries()).find(([, existingCoordinates]) => {
+      return testCoordinateEquality(newCoordinates, existingCoordinates);
+    });
+    if (duplicateCoordinatesTuple) {
+      const [existingId] = duplicateCoordinatesTuple;
+      replacements.push({
+        search: rule.subjectId,
+        replaceWith: existingId,
+      });
+      return;
+    }
+    knownCoordinates.set(rule.subjectId, newCoordinates);
+  }
+  // Derive unknown FROM via known SUBJECT
+  if (knownSubject && !knownFrom) {
+    const newCoordinates = addCoordinates(knownSubject, { x: -rule.x, y: -rule.y });
+    const duplicateCoordinatesTuple = Array.from(knownCoordinates.entries()).find(([, existingCoordinates]) => {
+      return testCoordinateEquality(newCoordinates, existingCoordinates);
+    });
+    if (duplicateCoordinatesTuple) {
+      const [existingId] = duplicateCoordinatesTuple;
+      replacements.push({
+        search: rule.fromId,
+        replaceWith: existingId,
+      });
+      return;
+    }
+    knownCoordinates.set(rule.fromId, newCoordinates);
+  }
 }
+
+/**
+ * TODO:
+ * @param rule
+ * @param replacements
+ * @param knownCoordinates
+ * @returns
+ */
+function processBetweenRule(rule: BetweenRule, replacements: Replacement[], knownCoordinates: KnownCoordinates) {
+  // BETWEEN
+  const knownSubject = knownCoordinates.get(rule.subjectId);
+  const knownBetween1 = knownCoordinates.get(rule.betweenId1);
+  const knownBetween2 = knownCoordinates.get(rule.betweenId2);
+  // Nothing to do for a solved rule
+  if (knownSubject && knownBetween1 && knownBetween2) return;
+  // Not possible to solve yet if 0 or even only 1 known
+  if (!knownSubject && !knownBetween1 && !knownBetween2) return;
+  if (knownSubject && !knownBetween1 && !knownBetween2) return;
+  if (!knownSubject && knownBetween1 && !knownBetween2) return;
+  if (!knownSubject && !knownBetween1 && knownBetween2) return;
+  // Derive unknown SUBJECT from known BETWEEN1 and BETWEEN2
+  if (!knownSubject && knownBetween1 && knownBetween2) {
+    const newCoordinates = findHalfwayPoint(knownBetween1, knownBetween2);
+    const duplicateCoordinatesTuple = Array.from(knownCoordinates.entries()).find(([, existingCoordinates]) => {
+      return testCoordinateEquality(newCoordinates, existingCoordinates);
+    });
+    if (duplicateCoordinatesTuple) {
+      const [existingId] = duplicateCoordinatesTuple;
+      replacements.push({
+        search: rule.subjectId,
+        replaceWith: existingId,
+      });
+      return;
+    }
+    knownCoordinates.set(rule.subjectId, newCoordinates);
+  }
+  // Derive unknown BETWEEN1 from known SUBJECT and BETWEEN2
+  if (knownSubject && !knownBetween1 && knownBetween2) {
+    const delta = addCoordinates(knownSubject, { x: -knownBetween2.x, y: -knownBetween2.y });
+    const newBetween1Coordinates = addCoordinates(knownSubject, delta);
+    const duplicateCoordinatesTuple = Array.from(knownCoordinates.entries()).find(([, existingCoordinates]) => {
+      return testCoordinateEquality(newBetween1Coordinates, existingCoordinates);
+    });
+    if (duplicateCoordinatesTuple) {
+      const [existingId] = duplicateCoordinatesTuple;
+      replacements.push({
+        search: rule.betweenId1,
+        replaceWith: existingId,
+      });
+      return;
+    }
+    knownCoordinates.set(rule.betweenId1, newBetween1Coordinates);
+  }
+  // Derive unknown BETWEEN2 from known SUBJECT and BETWEEN1
+  if (knownSubject && knownBetween1 && !knownBetween2) {
+    const delta = addCoordinates(knownSubject, { x: -knownBetween1.x, y: -knownBetween1.y });
+    const newBetween2Coordinates = addCoordinates(knownSubject, delta);
+    const duplicateCoordinatesTuple = Array.from(knownCoordinates.entries()).find(([, existingCoordinates]) => {
+      return testCoordinateEquality(newBetween2Coordinates, existingCoordinates);
+    });
+    if (duplicateCoordinatesTuple) {
+      const [existingId] = duplicateCoordinatesTuple;
+      replacements.push({
+        search: rule.betweenId2,
+        replaceWith: existingId,
+      });
+      return;
+    }
+    knownCoordinates.set(rule.betweenId1, newBetween2Coordinates);
+  }
+}
+
+/**
+ * TODO:
+ * @param replacements
+ * @param rules
+ */
+function dedupeIds(replacements: Replacement[], rules: FromOrBetweenRule[]) {
+  replacements.forEach(({ search, replaceWith }) => {
+    if (search === 'X' || search === 'SHOVEL') {
+      console.log('potential override!');
+    }
+    rules.forEach(rule => {
+      if (rule.operation === 'from') {
+        if (rule.subjectId === search) {
+          rule.subjectId = replaceWith;
+        }
+        if (rule.fromId === search) {
+          rule.fromId = replaceWith;
+        }
+      } else {
+        if (rule.subjectId === search) {
+          rule.subjectId = replaceWith;
+        }
+        if (rule.betweenId1 === search) {
+          rule.betweenId1 = replaceWith;
+        }
+        if (rule.betweenId2 === search) {
+          rule.betweenId2 = replaceWith;
+        }
+      }
+    });
+  });
+
+  const temporary: FromOrBetweenRule[] = [];
+  rules.forEach(rule => {
+    if (!temporary.find(shadowedRule => {
+      if (rule.operation === 'from') {
+        if (shadowedRule.operation !== rule.operation) return false;
+        if (shadowedRule.fromId !== rule.fromId) return false;
+        if (shadowedRule.subjectId !== rule.subjectId) return false;
+        if (shadowedRule.x !== rule.x) return false;
+        if (shadowedRule.y !== rule.y) return false;
+        return true;
+      }
+      if (shadowedRule.operation !== rule.operation) return false;
+      if (shadowedRule.subjectId !== rule.subjectId) return false;
+      // Mirrored between dupes
+      if (shadowedRule.betweenId1 === rule.betweenId2 && shadowedRule.betweenId2 === rule.betweenId1) return true;
+      if (shadowedRule.betweenId1 === rule.betweenId1 && shadowedRule.betweenId2 === rule.betweenId2) return true;
+      if (shadowedRule.betweenId1 !== rule.betweenId1) return false;
+      if (shadowedRule.betweenId2 !== rule.betweenId2) return false;
+      return true;
+    })) {
+      temporary.push(rule);
+    }
+  });
+  return temporary;
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- KEEP
+function countUnsolvedRules(rules: FromOrBetweenRule[], knownCoordinates: KnownCoordinates) {
+  const stillUnsvolved = rules.filter(rule => {
+    const knownSubject = knownCoordinates.get(rule.subjectId);
+    if (rule.operation === 'from') {
+      const knownFrom = knownCoordinates.get(rule.fromId);
+      return !(knownSubject && knownFrom);
+    }
+    const knownBetween1 = knownCoordinates.get(rule.betweenId1);
+    const knownBetween2 = knownCoordinates.get(rule.betweenId2);
+    return !(knownSubject && knownBetween1 && knownBetween2);
+  });
+  console.log('still not solved:', stillUnsvolved.length);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- KEEP
+function countUnsolveableRules(rules: FromOrBetweenRule[], knownCoordinates: KnownCoordinates) {
+  const notYetSolveable = rules.filter(rule => {
+    const knownSubject = knownCoordinates.get(rule.subjectId);
+    if (rule.operation === 'from') {
+      const knownFrom = knownCoordinates.get(rule.fromId);
+      return !knownSubject && !knownFrom;
+    }
+    const knownBetween1 = knownCoordinates.get(rule.betweenId1);
+    const knownBetween2 = knownCoordinates.get(rule.betweenId2);
+    // return !(knownSubject && knownBetween1 && knownBetween2);
+    return ((!knownSubject && !knownBetween1 && !knownBetween2) ||
+    (knownSubject && !knownBetween1 && !knownBetween2) ||
+    (!knownSubject && knownBetween1 && !knownBetween2) ||
+    (!knownSubject && !knownBetween1 && knownBetween2));
+  });
+  console.log('not solvable (yet?)', notYetSolveable.length);
+}
+
+// eslint-disable-next-line @typescript-eslint/no-unused-vars -- KEEP
+function countSolveableIn1(rules: FromOrBetweenRule[], knownCoordinates: KnownCoordinates) {
+  const solveableIn1Step = rules.filter(rule => {
+    const subject = knownCoordinates.get(rule.subjectId);
+    if (rule.operation === 'from') {
+      const from = knownCoordinates.get(rule.fromId);
+      return subject ?? from;
+    }
+    const between1 = knownCoordinates.get(rule.betweenId1);
+    const between2 = knownCoordinates.get(rule.betweenId2);
+    return (
+      (subject && between1) ||
+      (subject && between2) ||
+      (between1 && between2)
+    );
+  });
+  console.log('theoretically solveable:', solveableIn1Step.length);
+}
+
+function consolidateSwappedBetweens(
+  { subjectId: AS, betweenId1: A1, betweenId2: A2 }: BetweenRule,
+  { subjectId: BS, betweenId1: B1, betweenId2: B2 }: BetweenRule
+): Replacement | null {
+  if (AS !== BS) return null;
+  // if (AS === BS && A1 === B1) {
+  if (A1 === B1) {
+    return {
+      search: B2,
+      replaceWith: A2,
+    };
+  }
+  // if (AS === BS && A1 === B2) {
+  if (A1 === B2) {
+    return {
+      search: B1,
+      replaceWith: A2,
+    };
+  }
+  // if (AS === BS && A2 === B2) {
+  if (A2 === B2) {
+    return {
+      search: B1,
+      replaceWith: A1,
+    };
+  }
+  // if (AS === BS && A2 === B1) {
+  if (A2 === B1) {
+    return {
+      search: B2,
+      replaceWith: A1,
+    };
+  }
+  return null;
+}
+
+deepEqual(consolidateSwappedBetweens(
+  { operation: 'between', subjectId: 'D', betweenId1: 'B', betweenId2: 'C' },
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'D' }
+), null);
+deepEqual(consolidateSwappedBetweens(
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'C' },
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'D' }
+), {
+  search: 'D',
+  replaceWith: 'C'
+});
+deepEqual(consolidateSwappedBetweens(
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'C' },
+  { operation: 'between', subjectId: 'A', betweenId1: 'D', betweenId2: 'B' }
+), {
+  search: 'D',
+  replaceWith: 'C'
+});
+deepEqual(consolidateSwappedBetweens(
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'D' },
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'C' }
+), {
+  search: 'C',
+  replaceWith: 'D'
+});
+deepEqual(consolidateSwappedBetweens(
+  { operation: 'between', subjectId: 'A', betweenId1: 'B', betweenId2: 'C' },
+  { operation: 'between', subjectId: 'A', betweenId1: 'C', betweenId2: 'D' }
+), {
+  search: 'D',
+  replaceWith: 'B'
+});
 
 /**
  * TODO:
  * @param instructions Problem input
  * @returns X coordinates
  */
-function solvePart2(instructions: string[]) {
-  // const rules = collectInstructionsExhaustively(instructions);
-  // const knownLocations = new Map<string, Coordinate>();
-  // const replacementsPass1: Replacement[] = [];
+function processAllInstructions(instructions: string[]) {
+  const allRules = collectRulesExhaustively(instructions);
+  const atRules = allRules.filter(({ operation }) => operation === 'at') as AtRule[];
+  const knownCoordinates = populateInitialCoordinates(atRules);
+  let unsolvedRules = allRules.filter(({ operation }) => operation !== 'at') as FromOrBetweenRule[];
 
-  // const unusedRules: Instruction[] = [];
+  let replacements: Replacement[] = [];
+  let andXMore = 10;
+  do {
+    if (replacements.length > 0) {
+      unsolvedRules = dedupeIds(replacements, unsolvedRules);
+      replacements = [];
+    }
 
-  // // Collect all known locations
-  // const atRules = rules.filter(({ operation }) => operation === 'at') as AtRule[];
-  // atRules.forEach(rule => {
-  //   const knownCoordinates = knownLocations.entries().find(([, location]) => {
-  //     return location.x === rule.x && location.y === rule.y;
-  //   });
-  //   if (!knownCoordinates) {
-  //     knownLocations.set(rule.subject, { x: rule.x, y: rule.y });
-  //     return;
-  //   }
-  //   replacementsPass1.push({
-  //     find: rule.subject,
-  //     replaceWith: knownCoordinates[0],
-  //   });
-  // });
+    unsolvedRules.forEach(rule => {
+      if (rule.operation === 'from') {
+        processFromRule(rule, replacements, knownCoordinates);
+      } else {
+        processBetweenRule(rule, replacements, knownCoordinates);
+      }
+    });
 
-  // const rules2 = rules.filter(({ operation }) => operation !== 'at');
+    unsolvedRules
+      .filter(rule => rule.operation === 'from')
+      .forEach((rule, _, filtered) => {
+        filtered.forEach(shadowedRule => {
+          if (rule === shadowedRule) return;
+          if (rule.x === shadowedRule.x && rule.y === shadowedRule.y) {
+            if (rule.subjectId === shadowedRule.subjectId && rule.fromId === shadowedRule.fromId) return;
+            if (rule.subjectId === shadowedRule.subjectId) {
+              replacements.push({
+                search: shadowedRule.fromId,
+                replaceWith: rule.fromId,
+              });
+            }
+            if (rule.fromId === shadowedRule.fromId) {
+              replacements.push({
+                search: shadowedRule.subjectId,
+                replaceWith: rule.subjectId,
+              });
+            }
+          }
+        });
+      });
+    
+    unsolvedRules
+      .filter(rule => rule.operation === 'between')
+      .forEach((rule, _, betweens) => {
+        betweens.forEach(shadowedRule => {
+          if (rule === shadowedRule) return;
+          if (rule.subjectId !== shadowedRule.subjectId) return;
+          if (
+            rule.subjectId === shadowedRule.subjectId &&
+            rule.betweenId1 === shadowedRule.betweenId1 &&
+            rule.betweenId2 === shadowedRule.betweenId2
+          ) return;
+          const betweenCheck = consolidateSwappedBetweens(rule, shadowedRule);
+          if (betweenCheck) {
+            replacements.push(betweenCheck);
+          }
+        });
+      });
 
-  // // Infer all locations with specific distance from known locations
-  // rules2.forEach(rule => {
-  //   if (rule.operation === 'from') {
-  //     const knownSubjectLocation = knownLocations.get(rule.subject);
-  //     const knownRelativeLocation = knownLocations.get(rule.location);
-  //     if (knownSubjectLocation && knownRelativeLocation) {
-  //       return;
-  //     }
-  //     // If subject is known, we can get next location
-  //     if (knownSubjectLocation && !knownRelativeLocation) {
-  //       const potentialNextLocation = addCoordinates(knownSubjectLocation, { x: -rule.x, y: -rule.y });
-  //       const potentialDuplicateLocation = knownLocations.entries().find(([, { x, y }]) => {
-  //         return x === potentialNextLocation.x && y === potentialNextLocation.y;
-  //       });
-  //       // But we shouldn't ever add duplicate coordinates
-  //       if (!potentialDuplicateLocation) {
-  //         knownLocations.set(rule.location, potentialNextLocation);
-  //         return;
-  //       }
-  //       // File duplicate locations to be resolved later
-  //       replacementsPass1.push({
-  //         find: rule.location,
-  //         replaceWith: potentialDuplicateLocation[0],
-  //       });
-  //       return;
-  //     }
-  //     // If subject is not known, we can get it from the other location
-  //     if (!knownSubjectLocation && knownRelativeLocation) {
-  //       const potentialNextLocation = addCoordinates(knownRelativeLocation, { x: rule.x, y: rule.y });
-  //       const potentialDuplicateLocation = knownLocations.entries().find(([, { x, y }]) => {
-  //         return x === potentialNextLocation.x && y === potentialNextLocation.y;
-  //       });
-  //       // But we shouldn't ever add duplicate coordinates
-  //       if (!potentialDuplicateLocation) {
-  //         knownLocations.set(rule.subject, potentialNextLocation);
-  //         return;
-  //       }
-  //       // File duplicate locations to be resolved later
-  //       replacementsPass1.push({
-  //         find: rule.subject,
-  //         replaceWith: potentialDuplicateLocation[0],
-  //       });
-  //       return;
-  //     }
-  //     unusedRules.push(rule);
-  //   }
-  // });
+    // countUnsolvedRules(unsolvedRules, knownCoordinates);
+    // countUnsolveableRules(unsolvedRules, knownCoordinates);
+    // countSolveableIn1(unsolvedRules, knownCoordinates);
+    if (replacements.length === 0) {
+      andXMore--;
+      // console.log('decrement:', andXMore);
+    }
+  } while(replacements.length > 0 || andXMore > 0);
 
-  // replacementsPass1.forEach(({ find, replaceWith }) => {
-  //   rules2.forEach(rule => {
-  //     switch (rule.operation) {
-  //     case 'at':
-  //       if (rule.subject === find) {
-  //         rule.subject = replaceWith;
-  //       }
-  //       break;
-  //     case 'from':
-  //       if (rule.subject === find) {
-  //         rule.subject = replaceWith;
-  //       }
-  //       if (rule.location === find) {
-  //         rule.location = replaceWith;
-  //       }
-  //       break;
-  //     case 'between':
-  //       if (rule.subject === find) {
-  //         rule.subject = replaceWith;
-  //       }
-  //       if (rule.location1 === find) {
-  //         rule.location1 = replaceWith;
-  //       }
-  //       if (rule.location2 === find) {
-  //         rule.location2 = replaceWith;
-  //       }
-  //       break;
-  //     }
-  //   });
-  // });
+  return {
+    knownCoordinates,
+    unsolvedRules,
+  };
+}
 
-  // // Infer all remaining locations from "between" rules
-  // const replacementsPass2: Replacement[] = [];
-  // rules2.forEach(rule => {
-  //   if (rule.operation === 'between') {
-  //     const knownSubject = knownLocations.get(rule.subject);
-  //     const knownL1 = knownLocations.get(rule.location1);
-  //     const knownL2 = knownLocations.get(rule.location2);
-  //     if (knownSubject && knownL1 && knownL2) {
-  //       // Nothing to infer when we alreayd know all three locations
-  //       return;
-  //     }
-  //     if (knownSubject && ((knownL1 && !knownL2) || (!knownL1 && knownL2))) {
-  //       // If subject and only one of l1 and l2 are known, we can infer the other:
-  //       // subject - l1 = delta
-  //       // subject + delta = l2
-  //       // eslint-disable-next-line @typescript-eslint/no-unnecessary-type-assertion, @typescript-eslint/non-nullable-type-assertion-style -- we know one of l1 and l2 is present
-  //       const knownEnd = knownL1 ?? knownL2 as Coordinate;
-  //       const delta = addCoordinates(knownSubject, { x: -knownEnd.x, y: -knownEnd.y });
-  //       const derivedEnd = addCoordinates(knownSubject, delta);
-  //       const potentialDuplicateLocation = knownLocations.entries().find(([, { x, y }]) => {
-  //         return x === derivedEnd.x && y === derivedEnd.y;
-  //       });
-  //       // But we shouldn't ever add duplicate coordinates
-  //       if (!potentialDuplicateLocation) {
-  //         knownLocations.set(knownL1 ? rule.location2 : rule.location1, derivedEnd);
-  //         return;
-  //       }
-  //       // File duplicate locations to be resolved later
-  //       replacementsPass2.push({
-  //         find: knownL1 ? rule.location2 : rule.location1,
-  //         replaceWith: potentialDuplicateLocation[0],
-  //       });
-  //       return;
-  //     }
-  //     if (!knownSubject && knownL1 && knownL2) {
-  //       // If l1 and l2 are known, we can derive subject
-  //       const derivedSubject = findHalfwayPoint(knownL1, knownL2);
-  //       const potentialDuplicateLocation = knownLocations.entries().find(([, { x, y }]) => {
-  //         return x === derivedSubject.x && y === derivedSubject.y;
-  //       });
-  //       // But we shouldn't ever add duplicate coordinates
-  //       if (!potentialDuplicateLocation) {
-  //         knownLocations.set(rule.subject, derivedSubject);
-  //         return;
-  //       }
-  //       // File duplicate locations to be resolved later
-  //       replacementsPass2.push({
-  //         find: rule.subject,
-  //         replaceWith: potentialDuplicateLocation[0],
-  //       });
-  //       return;
-  //     }
-  //     unusedRules.push(rule);
-  //   }
-  // });
+/**
+ * TODO:
+ * @param coordinate
+ * @returns
+ */
+function stringifyCoordinate(coordinate: Coordinate) {
+  return `${coordinate.x.toString()},${coordinate.y.toString()}`;
+}
 
-  // // TODO: consolidate remaining known duplicate locations from "between" rules
-  // if (replacementsPass2.length > 0) {
-  //   throw new Error('attn: between pass DID find duplication!');
-  // }
+/**
+ * TODO:
+ * @param id
+ * @param rules 
+ * @param knownLocations 
+ * @param visitedRules 
+ * @returns 
+ */
+function findFinally(
+  id: string,
+  rules: FromOrBetweenRule[],
+  knownLocations: KnownCoordinates,
+  visitedRules: FromOrBetweenRule[],
+  ruleStack: FromOrBetweenRule[],
+) {
+  const known = knownLocations.get(id);
+  if (known) {
+    return known;
+  }
+  const possibleNewEdges = rules.filter(rule => {
+    if (ruleStack.includes(rule)) return false;
+    if (visitedRules.includes(rule)) return false;
+    if (rule.subjectId === id) return true;
+    if (rule.operation === 'from') {
+      return rule.fromId === id;
+    }
+    return rule.betweenId1 === id || rule.betweenId2 === id;
+  });
+  ruleStack.push(...possibleNewEdges);
 
-  // // AGAIN: Infer all locations with specific distance from known locations
-  // const replacementsPass3: Replacement[] = [];
-  // rules2.forEach(rule => {
-  //   if (rule.operation === 'from') {
-  //     const knownSubjectLocation = knownLocations.get(rule.subject);
-  //     const knownRelativeLocation = knownLocations.get(rule.location);
-  //     // If subject is known, we can get next location
-  //     if (knownSubjectLocation && !knownRelativeLocation) {
-  //       const potentialNextLocation = addCoordinates(knownSubjectLocation, { x: -rule.x, y: -rule.y });
-  //       const potentialDuplicateLocation = knownLocations.entries().find(([, { x, y }]) => {
-  //         return x === potentialNextLocation.x && y === potentialNextLocation.y;
-  //       });
-  //       // But we shouldn't ever add duplicate coordinates
-  //       if (!potentialDuplicateLocation) {
-  //         knownLocations.set(rule.location, potentialNextLocation);
-  //         return;
-  //       }
-  //       // File duplicate locations to be resolved later
-  //       replacementsPass3.push({
-  //         find: rule.location,
-  //         replaceWith: potentialDuplicateLocation[0],
-  //       });
-  //       return;
-  //     }
-  //     // If subject is not known, we can get it from the other location
-  //     if (!knownSubjectLocation && knownRelativeLocation) {
-  //       const potentialNextLocation = addCoordinates(knownRelativeLocation, { x: rule.x, y: rule.y });
-  //       const potentialDuplicateLocation = knownLocations.entries().find(([, { x, y }]) => {
-  //         return x === potentialNextLocation.x && y === potentialNextLocation.y;
-  //       });
-  //       // But we shouldn't ever add duplicate coordinates
-  //       if (!potentialDuplicateLocation) {
-  //         knownLocations.set(rule.subject, potentialNextLocation);
-  //         return;
-  //       }
-  //       // File duplicate locations to be resolved later
-  //       replacementsPass3.push({
-  //         find: rule.subject,
-  //         replaceWith: potentialDuplicateLocation[0],
-  //       });
-  //     }
-  //   }
-  // });
-  // replacementsPass3.forEach(({ find, replaceWith }) => {
-  //   rules.forEach(rule => {
-  //     switch (rule.operation) {
-  //     case 'at':
-  //       if (rule.subject === find) {
-  //         rule.subject = replaceWith;
-  //       }
-  //       break;
-  //     case 'from':
-  //       if (rule.subject === find) {
-  //         rule.subject = replaceWith;
-  //       }
-  //       if (rule.location === find) {
-  //         rule.location = replaceWith;
-  //       }
-  //       break;
-  //     case 'between':
-  //       if (rule.subject === find) {
-  //         rule.subject = replaceWith;
-  //       }
-  //       if (rule.location1 === find) {
-  //         rule.location1 = replaceWith;
-  //       }
-  //       if (rule.location2 === find) {
-  //         rule.location2 = replaceWith;
-  //       }
-  //       break;
-  //     }
-  //   });
-  // });
+  // BEGIN MAGIC
+  const results: (Coordinate | null)[] = [];
+  while (ruleStack.length > 0) {
+    const rule = ruleStack.pop() as FromOrBetweenRule;
+    if (!visitedRules.includes(rule)) {
+      visitedRules.push(rule);
+    }
+    const missingSubject = rule.subjectId === id;
+    const derivedSubject = findFinally(rule.subjectId, rules, knownLocations, visitedRules, ruleStack);
+    if (rule.operation === 'from') {
+      const missingFrom = rule.fromId === id;
+      const derivedFrom = findFinally(rule.fromId, rules, knownLocations, visitedRules, ruleStack);
+      if (missingSubject && derivedFrom) {
+        results.push(addCoordinates({ x: rule.x, y: rule.y }, derivedFrom));
+      }
+      if (missingFrom && derivedSubject) {
+        results.push(addCoordinates(derivedSubject, { x: -rule.x, y: -rule.y }));
+      }
+    }
+    if (rule.operation === 'between') {
+      const foundBetween1 = findFinally(rule.betweenId1, rules, knownLocations, visitedRules, ruleStack);
+      const foundBetween2 = findFinally(rule.betweenId2, rules, knownLocations, visitedRules, ruleStack);
+      if (!derivedSubject && !foundBetween1 && !foundBetween2) return;
+      if (!derivedSubject && !foundBetween1) return;
+      if (!derivedSubject && !foundBetween2) return;
+      if (!foundBetween1 && !foundBetween2) return;
+      if (missingSubject && foundBetween1 && foundBetween2) {
+        results.push(findHalfwayPoint(foundBetween1, foundBetween2));
+      }
+      const missingBetween1 = rule.betweenId1 === id;
+      const missingBetween2 = rule.betweenId2 === id;
+      if (missingBetween1 && derivedSubject && foundBetween2) {
+        const delta = addCoordinates(derivedSubject, { x: -foundBetween2.x, y: -foundBetween2.y });
+        const derivedBetween1 = addCoordinates(derivedSubject, delta);
+        results.push(derivedBetween1);
+      }
+      if (missingBetween2 && derivedSubject && foundBetween1) {
+        const delta = addCoordinates(derivedSubject, { x: -foundBetween1.x, y: -foundBetween1.y });
+        const derivedBetween2 = addCoordinates(derivedSubject, delta);
+        results.push(derivedBetween2);
+      }
+    }
+  }
 
-  // const shovel = findCoordinateExhaustive('SHOVEL', rules, knownLocations);
-  // equal(`${shovel.x.toString()},${shovel.y.toString()}`, '17147,16737');
-
-  // const bigX = findCoordinateExhaustive('X', rules, knownLocations);
-  // return `x: ${bigX.x.toString()},${bigX.y.toString()}`;
+  const candidate = results.find(Boolean);
+  if (candidate) {
+    console.log(id, '@', candidate);
+    knownLocations.set(id, candidate);
+  }
+  return candidate ?? null;
 }
 
 async function main() {
   const input = await getProblemInput();
-  const instructions = collectInstructions(input.split('\n'));
+  const { unsolvedRules, knownCoordinates } = processAllInstructions(input.split('\n'));
 
-  const { x, y } = findCoordinate('SHOVEL', instructions);
-  const shovelCoordinates = `${x.toString()},${y.toString()}`;
-  console.log('part 1 -', shovelCoordinates);
-  equal(shovelCoordinates, '17147,16737');
-
-  const part2 = solvePart2(input.split('\n'));
-  console.log('part 2 -', part2);
+  const shovel = findFinally('SHOVEL', unsolvedRules, knownCoordinates, [], []);
+  console.log('part 1 -', shovel ? stringifyCoordinate(shovel) : '<NOTFOUND>');
+  if (shovel) equal(stringifyCoordinate(shovel), '17147,16737');
+  const bigX = findFinally('X', unsolvedRules, knownCoordinates, [], []);
+  console.log('part 2 -', bigX ? stringifyCoordinate(bigX) : '<NOTFOUND>');
 }
 
 void main();
