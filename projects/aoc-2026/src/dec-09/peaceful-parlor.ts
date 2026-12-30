@@ -254,6 +254,20 @@ function estimatePrintTime(trace: string) {
 }
 
 /**
+ * TODO:
+ * @param trace
+ * @returns
+ */
+// function completeClosedLoops(trace: string) {
+//   const tiles = trace
+//     .split('\n')
+//     .map(line => line.split(''));
+//   return tiles
+//     .map(line => line.join(''))
+//     .join('\n');
+// }
+
+/**
  * Validate all provided examples
  */
 function runExamples() {
@@ -269,13 +283,27 @@ F..JF.
 L..7..
 F.....
 L-J#LJ`;
-  const completedOne = completeTrace(example1);
+  const completed1 = completeTrace(example1);
   equal(
-    completedOne,
+    completed1,
     expected1,
-    new Error(`\n${completedOne} \n\nis not \n\n${expected1}\n`)
+    new Error(`\n${completed1} \n\nis not \n\n${expected1}\n`)
   );
-  equal(estimatePrintTime(completedOne), 290521);
+  equal(estimatePrintTime(completed1), 290521);
+  // TODO:
+  //   const closedLoops1 = completeClosedLoops(completed1);
+  //   const expectedClosedLoops1 = `F-7#F7
+  // L7|FJ|
+  // FJLJFJ
+  // L7F7L7
+  // FJ|L7|
+  // L-J#LJ`;
+  //   equal(
+  //     closedLoops1,
+  //     expectedClosedLoops1,
+  //     new Error(`\n${closedLoops1} \n\nis not \n\n${expectedClosedLoops1}`)
+  //   );
+  //   equal(estimatePrintTime(closedLoops1), 662985);
 
   const tinyTimeExample = `F-7
 |#|
@@ -312,6 +340,21 @@ LJLJL----J`;
   );
   const expected2Time = 1853455;
   equal(estimatePrintTime(completed2), expected2Time);
+  // TODO:
+//   const completedLoops2 = completeClosedLoops(completed2);
+//   equal(
+//     completedLoops2,
+//     `F7F-7F7F-7
+// |||FJ||L7|
+// ||||FJL-J|
+// |LJLJF---J
+// L--7#L---7
+// F--JF-7F7|
+// |F7#L7||||
+// |||F7|LJLJ
+// |||||L---7
+// LJLJL----J`
+//   );
 }
 
 async function main() {
