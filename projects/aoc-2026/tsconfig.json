@@ -1,0 +1,20 @@
+{
+  // For native type stripping:
+  // https://nodejs.org/docs/latest-v24.x/api/typescript.html#type-stripping
+  "compilerOptions": {
+    "noEmit": true,
+    "target": "esnext",
+    "module": "nodenext",
+    "rewriteRelativeImportExtensions": true,
+    "erasableSyntaxOnly": true,
+    "verbatimModuleSyntax": true,
+    "rootDir": "./src",
+    "types": [
+      "node"
+    ]
+  },
+  "extends": "@trshcmpctr/typescript",
+  "include": [
+    "src"
+  ]
+}

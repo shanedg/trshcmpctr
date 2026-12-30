@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <style>
+      #root {
+        display: flex;
+        flex-direction: column;
+      }
+      #graph {
+        background: beige;
+        width: 90vw;
+        height: 90vw;
+      }
+    </style>
+    <script>
+      window.onload = () => {
+        const graph = document.querySelector('#graph');
+        fetch('./coordinates.json').then(c => {
+          c.json().then(data => {
+            console.log(data);
+            let maxX = 0;
+            let minX = 0;
+            let maxY = 0;
+            let minY = 0;
+            for (c in data) {
+              const { x, y } = data[c];
+              if (x > maxX) maxX = x;
+              if (minX === 0 || x < minX) minX = x;
+              if (y > maxY) maxY = y;
+              if (minY === 0 || y < minY) minY = y;
+            }
+            minX -= 100;
+            minY -= 100;
+            maxX += 100;
+            maxY += 100;
+            const dx = maxX - minX;
+            const dy = maxY - minY;
+            console.log(`${minX},${minY} to  ${maxX},${maxY} (${dx},${dy})`);
+            const squareSize = Math.max(dx, dy);
+            const canvasX = graph.clientWidth;
+            const canvasY = graph.clientHeight;
+            const squareRatio = canvasX / squareSize;
+            const context = graph.getContext('2d');
+            for (const c in data) {
+              const { x, y } = data[c];
+              context.fillStyle = 'black';
+              context.fillRect((x - minX) * squareRatio, (y - minX) * squareRatio, 1, 1);
+            }
+          });
+        });
+      }
+    </script>
+  </head>
+  <body>
+    <article id="root">
+      <h1>damn elves</h1>
+      <canvas
+        id="graph"
+      />
+    </article>
+  </body>
+</html>

@@ -138,6 +138,10 @@
    */
   "projects": [
     {
+      "packageName": "@trshcmpctr/advent-of-code-2026",
+      "projectFolder": "projects/aoc-2026"
+    },
+    {
       "packageName": "@trshcmpctr/client",
       "projectFolder": "projects/client"
     },
