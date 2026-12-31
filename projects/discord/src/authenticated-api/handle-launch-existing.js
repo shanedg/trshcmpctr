@@ -5,13 +5,13 @@
  * @param {*} response
  * @param {*} next
  */
-export const handleLaunchExisting = async (db, request, response, next) => {
+export const handleLaunchExisting = (db, request, response, next) => {
   const id = request.params.id;
   if (!id) {
     return next('missing id param');
   }
   try {
-    await db.update(({ worlds }) => {
+    db.update(({ worlds }) => {
       const found = worlds.find(world => world.id === id);
       if (found) {
         found.state = 'pending';

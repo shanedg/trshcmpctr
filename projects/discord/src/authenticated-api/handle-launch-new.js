@@ -7,10 +7,10 @@ import { randomUUID } from 'node:crypto';
  * @param {*} response
  * @param {*} next
  */
-export const handleLaunchNew = async (db, request, response, next) => {
+export const handleLaunchNew = (db, request, response, next) => {
   const id = randomUUID();
   try {
-    await db.update(({ worlds }) => {
+    db.update(({ worlds }) => {
       worlds.push({
         id,
         name: request.body.name,

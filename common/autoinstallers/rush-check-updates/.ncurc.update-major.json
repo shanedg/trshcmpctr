@@ -28,6 +28,7 @@
     "eslint",
     "eslint-plugin-ava",
     "eslint-plugin-cypress",
+    "webpack-cli",
     "webpack-dev-server"
   ],
   "target": "latest",
