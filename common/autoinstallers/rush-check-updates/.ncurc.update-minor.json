@@ -17,6 +17,9 @@
     "time"
   ],
   "minimal": true,
+  "reject": [
+    "webpack-dev-server"
+  ],
   "target": "minor",
   "upgrade": true
 }

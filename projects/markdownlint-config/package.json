@@ -11,20 +11,25 @@
   },
   "license": "UNLICENSED",
   "type": "module",
-  "exports": "./src/.markdownlint-cli2.jsonc",
+  "exports": {
+    ".": "./src/.markdownlint-cli2.jsonc"
+  },
   "main": "./src/.markdownlint-cli2.jsonc",
-  "files": [
-    "./src/.markdownlint-cli2.jsonc"
-  ],
   "scripts": {
     "build": "",
+    "lint": "eslint --max-warnings=0 .",
     "lint:md": "markdownlint-cli2 --config src/.markdownlint-cli2.jsonc",
     "test": ""
   },
   "devDependencies": {
-    "markdownlint-cli2": "~0.23.0"
+    "@eslint-community/eslint-plugin-eslint-comments": "~4.8.0",
+    "@eslint/js": "~9.39.1",
+    "eslint": "~9.39.1",
+    "eslint-plugin-package-json": "~1.15.3",
+    "eslint-plugin-regexp": "~3.3.1",
+    "markdownlint-cli2": "~0.25.0"
   },
   "peerDependencies": {
-    "markdownlint-cli2": "~0.23.0"
+    "markdownlint-cli2": "~0.25.0"
   }
 }

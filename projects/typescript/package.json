@@ -11,18 +11,23 @@
   },
   "license": "UNLICENSED",
   "type": "module",
-  "exports": "./src/tsconfig.json",
+  "exports": {
+    ".": "./src/tsconfig.json"
+  },
   "main": "./src/tsconfig.json",
   "files": [
     "src"
   ],
   "scripts": {
     "build": "",
+    "lint": "eslint --max-warnings=0 .",
     "lint:md": "markdownlint-cli2 --config node_modules/@trshcmpctr/markdownlint-config/src/.markdownlint-cli2.jsonc",
     "test": ""
   },
   "devDependencies": {
+    "@trshcmpctr/eslint-config": "workspace:*",
     "@trshcmpctr/markdownlint-config": "workspace:*",
-    "markdownlint-cli2": "~0.23.0"
+    "eslint": "~9.39.1",
+    "markdownlint-cli2": "~0.25.0"
   }
 }

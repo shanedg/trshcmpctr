@@ -15,10 +15,10 @@ const getMockResponse = () => {
   };
 };
 
-test('redirects to a new world id', async t => {
+test('redirects to a new world id', t => {
   const response = getMockResponse();
   const db = { update: _cb => new Promise(resolve => resolve()) };
-  await handleLaunchNew(db, { body: { name: 'some name' }}, response, spy());
+  handleLaunchNew(db, { body: { name: 'some name' }}, response, spy());
   const redirectCalls = response.redirect.getCalls();
   const statusCalls = response.status.getCalls();
   t.plan(6);
@@ -30,13 +30,13 @@ test('redirects to a new world id', async t => {
   t.is(statusCalls[0].args[0], 202);
 });
 
-test('inserts a new world in the database', async t => {
+test('inserts a new world in the database', t => {
   const worlds = [];
   const update = spy(cb => new Promise(resolve => {
     cb({ worlds });
     resolve();
   }));
-  await handleLaunchNew({ update }, { body: { name: 'some name' }}, getMockResponse(), spy());
+  handleLaunchNew({ update }, { body: { name: 'some name' }}, getMockResponse(), spy());
   const updateCalls = update.getCalls();
   t.plan(2);
   t.is(updateCalls.length, 1);
@@ -46,11 +46,11 @@ test('inserts a new world in the database', async t => {
   }]);
 });
 
-test('calls next error handler if unable to update db', async t => {
+test('calls next error handler if unable to update db', t => {
   const next = spy();
   const response = getMockResponse();
   const update = _cb => { throw new Error('problem updating db!'); };
-  await handleLaunchNew({ update }, { body: { name: 'asdf' }}, response, next);
+  handleLaunchNew({ update }, { body: { name: 'asdf' }}, response, next);
   const nextCalls = next.getCalls();
   const statusCalls = response.status.getCalls();
   const redirectCalls = response.redirect.getCalls();

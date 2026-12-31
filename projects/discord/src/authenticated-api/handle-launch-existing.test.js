@@ -15,10 +15,10 @@ const getMockResponse = () => {
   };
 };
 
-test('calls next error handler if no id param', async t => {
+test('calls next error handler if no id param', t => {
   const next = spy();
   const response = getMockResponse();
-  await handleLaunchExisting({ update: spy() }, { params: {} }, response, next);
+  handleLaunchExisting({ update: spy() }, { params: {} }, response, next);
   const nextCalls = next.getCalls();
   const statusCalls = response.status.getCalls();
   const redirectCalls = response.redirect.getCalls();
@@ -30,11 +30,11 @@ test('calls next error handler if no id param', async t => {
   t.is(redirectCalls.length, 0);
 });
 
-test('calls next error handler if unable to query db', async t => {
+test('calls next error handler if unable to query db', t => {
   const next = spy();
   const response = getMockResponse();
   const update = _cb => { throw new Error('problem updating db!'); };
-  await handleLaunchExisting({ update }, { params: { id: 'some-id' } }, response, next);
+  handleLaunchExisting({ update }, { params: { id: 'some-id' } }, response, next);
   const nextCalls = next.getCalls();
   const statusCalls = response.status.getCalls();
   const redirectCalls = response.redirect.getCalls();
@@ -46,7 +46,7 @@ test('calls next error handler if unable to query db', async t => {
   t.is(redirectCalls.length, 0);
 });
 
-test('redirects to existing world if found', async t => {
+test('redirects to existing world if found', t => {
   const response = getMockResponse();
   const worlds = [
     {
@@ -58,7 +58,7 @@ test('redirects to existing world if found', async t => {
     cb({ worlds });
     resolve();
   }));
-  await handleLaunchExisting({ update }, { params: { id: 'some-id' } }, response, spy());
+  handleLaunchExisting({ update }, { params: { id: 'some-id' } }, response, spy());
   const statusCalls = response.status.getCalls();
   const redirectCalls = response.redirect.getCalls();
   t.plan(6);
@@ -70,13 +70,13 @@ test('redirects to existing world if found', async t => {
   t.is(redirectCalls[0].args[0], '/worlds/some-id');
 });
 
-test('redirects to worlds if existing id not found', async t => {
+test('redirects to worlds if existing id not found', t => {
   const response = getMockResponse();
   const update = spy(cb => new Promise(resolve => {
     cb({ worlds: [] });
     resolve();
   }));
-  await handleLaunchExisting({ update }, { params: { id: 'some-id' } }, response, spy());
+  handleLaunchExisting({ update }, { params: { id: 'some-id' } }, response, spy());
   const statusCalls = response.status.getCalls();
   const redirectCalls = response.redirect.getCalls();
   t.plan(6);

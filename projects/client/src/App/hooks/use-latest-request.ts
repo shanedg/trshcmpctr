@@ -1,4 +1,4 @@
-import axios, { AxiosResponse, isCancel, type AxiosRequestConfig } from 'axios';
+import axios, { isCancel, type AxiosRequestConfig } from 'axios';
 import { useEffect, useState } from 'react';
 
 interface UseLatestRequestReturnType<T> {
@@ -36,7 +36,7 @@ export const useLatestRequest = <T, D = never>({
         url,
         ...(config ?? {})
       })
-        .then((response: AxiosResponse<T>) => {
+        .then(response => {
           setData(response.data);
           setIsLoading(false);
         })
