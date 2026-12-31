@@ -27,7 +27,8 @@
     "@types/node",
     "eslint",
     "eslint-plugin-ava",
-    "eslint-plugin-cypress"
+    "eslint-plugin-cypress",
+    "webpack-dev-server"
   ],
   "target": "latest",
   "upgrade": true
