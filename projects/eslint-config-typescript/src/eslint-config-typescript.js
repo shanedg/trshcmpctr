@@ -18,7 +18,9 @@ export default defineConfig([
     ],
     languageOptions: {
       parserOptions: {
-        projectService: true,
+        projectService: {
+          EXPERIMENTAL_backend: 'tsgo',
+        },
       },
     },
     name: 'Recommended Typescript',
