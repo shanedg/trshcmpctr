@@ -99,7 +99,7 @@
       "summary": "Upgrade rush-lint-staged autoinstaller dependencies to latest versions. You must run `rush update-autoinstaller --name rush-lint-staged` after.",
       "commandKind": "global",
       "autoinstallerName": "rush-check-updates",
-      "shellCommand": "npm-check-updates --packageFile common/autoinstallers/rush-lint-staged/package.json --target minor && npm-check-updates --packageFile common/autoinstallers/rush-lint-staged/package.json --reject eslint"
+      "shellCommand": "npm-check-updates --packageFile common/autoinstallers/rush-lint-staged/package.json"
     }
 
     // {

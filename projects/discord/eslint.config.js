@@ -9,7 +9,7 @@ export default defineConfig([
   eslintConfig,
   eslintConfigNode,
   {
-    extends: [avaConfig.configs['flat/recommended']],
+    extends: [avaConfig.configs.recommended],
     files: ['**/*.test.js'],
     name: 'Recommended Ava',
   },

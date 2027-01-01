@@ -62,7 +62,7 @@ test('adds oauth result and expiry time to session if auth succeeds', async t =>
     expires_in: 5000,
   });
   // OAuth should expire in the future
-  t.assert(request.session.oauthExpires > Math.floor(Date.now() / 1000));
+  t.true(request.session.oauthExpires > Math.floor(Date.now() / 1000));
 });
 
 test('expects a code query param and calls error middleware if none present', async t => {

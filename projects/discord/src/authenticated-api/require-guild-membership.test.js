@@ -60,7 +60,7 @@ test('fetches authorized guild membership data for a new session', async t => {
   t.plan(4);
   t.is(nextCalls.length, 1);
   t.is(nextCalls[0].args.length, 0);
-  t.is(request.session.authorized, true);
+  t.true(request.session.authorized);
   t.deepEqual(request.session.guildMembershipData, { user: 'data' });
 });
 
@@ -83,7 +83,7 @@ test('fetches unauthorized guild membership data for a new session', async t => 
   t.is(sendStatusCalls.length, 1);
   t.is(sendStatusCalls[0].args.length, 1);
   t.is(sendStatusCalls[0].args[0], 403);
-  t.is(request.session.authorized, false);
+  t.false(request.session.authorized);
   t.is(request.session.guildMembershipData, undefined);
 });
 

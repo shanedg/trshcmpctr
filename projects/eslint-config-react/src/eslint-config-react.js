@@ -1,6 +1,5 @@
 import { defineConfig } from 'eslint/config';
-import eslintJsxA11y from 'eslint-plugin-jsx-a11y';
-import eslintReact from 'eslint-plugin-react';
+import eslintReact from '@eslint-react/eslint-plugin';
 import eslintReactHooks from 'eslint-plugin-react-hooks';
 
 /**
@@ -16,10 +15,8 @@ export default defineConfig([
   },
   {
     extends: [
-      eslintReact.configs.flat.recommended,
-      eslintReact.configs.flat['jsx-runtime'],
+      eslintReact.configs['strict-type-checked'],
       eslintReactHooks.configs.flat.recommended,
-      eslintJsxA11y.flatConfigs.recommended,
     ],
     files: ['**/*.tsx'],
     name: 'JSX',

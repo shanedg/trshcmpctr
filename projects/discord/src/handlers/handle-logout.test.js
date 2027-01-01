@@ -68,7 +68,7 @@ test('clears data from session object', t => {
     regenerate: spy(callback => callback()),
   };
   t.plan(8);
-  t.is(fakeSession.authorized, true);
+  t.true(fakeSession.authorized);
   t.truthy(fakeSession.oauth);
   t.is(fakeSession.oauthExpires, '');
   t.truthy(fakeSession.guildMembershipData);
