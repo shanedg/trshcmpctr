@@ -14,7 +14,7 @@ export const ErrorCard = ({ children, error }: ErrorCardProps) => {
       <h2>oops!</h2>
       <p>name: <code>{error.name}</code></p>
       <p>message: <code>{error.message}</code></p>
-      {children && <>{children}</>}
+      {Boolean(children) && <>{children}</>}
     </article>
   );
 };

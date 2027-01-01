@@ -6,9 +6,7 @@ import type { PropsWithChildren } from 'react';
  * Default loading message
  */
 const GenericLoadingMessage = () => (
-  <>
-    <code>l o a d i n g . . .</code>
-  </>
+  <code>l o a d i n g . . .</code>
 );
 
 type LoadingContentProps = PropsWithChildren<{
@@ -28,5 +26,5 @@ export const LoadingContent = ({ children, duration = 600 }: LoadingContentProps
     return children ?? <GenericLoadingMessage />;
   }
 
-  return <></>;
+  return null;
 };

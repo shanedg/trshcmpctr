@@ -23,11 +23,7 @@
     "@babel/preset-env",
     "@babel/preset-react",
     "@babel/preset-typescript",
-    "@eslint/js",
     "@types/node",
-    "eslint",
-    "eslint-plugin-ava",
-    "eslint-plugin-cypress",
     "webpack-cli",
     "webpack-dev-server"
   ],

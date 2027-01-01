@@ -1,4 +1,4 @@
-import { createContext, useContext } from 'react';
+import { createContext, use } from 'react';
 import { Link, Outlet } from 'react-router';
 
 import { Nav } from './Nav';
@@ -14,7 +14,7 @@ type Worlds = World[];
 
 const WorldContext = createContext<Worlds | null>(null);
 
-export const useWorldContext = () => useContext(WorldContext);
+export const useWorldContext = () => use(WorldContext);
 
 export const Worlds = () => {
   const { data: worlds } = useLatestRequest<Worlds>({
@@ -22,7 +22,7 @@ export const Worlds = () => {
   });
 
   return (
-    <WorldContext.Provider value={worlds}>
+    <WorldContext value={worlds}>
       <Nav />
       <article>
         <h2>worlds</h2>
@@ -48,6 +48,6 @@ export const Worlds = () => {
         </table>
       </article>
       <Outlet />
-    </WorldContext.Provider>
+    </WorldContext>
   );
 };

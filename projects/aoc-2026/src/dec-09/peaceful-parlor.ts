@@ -206,7 +206,7 @@ function deriveDamagedTiles(originalTrace: string) {
  */
 function completeTrace(originalTrace: string) {
   let completedTrace = ''.concat(originalTrace);
-  let lastPass = '';
+  let lastPass;
   do {
     lastPass = ''.concat(completedTrace);
     completedTrace = deriveDamagedTiles(completedTrace);

@@ -67,7 +67,7 @@ if (!nextInstanceId) {
 console.log('next instance id:', nextInstanceId);
 
 // try to get previous instance id
-let activeRunningReservations = [];
+let activeRunningReservations;
 try {
   const activeRunningInstancesResult = await ec2DescribeByFilters([
     {
@@ -84,10 +84,10 @@ try {
     },
   ]);
   activeRunningReservations = activeRunningInstancesResult.Reservations;
-} catch (e) {
-  console.error(e);
+} catch (cause) {
+  console.error(cause);
   await attemptCleanup(nextInstanceId);
-  throw new Error('problem getting previous instance id');
+  throw new Error('problem getting previous instance id', { cause });
 }
 
 if (activeRunningReservations > 1) {
@@ -134,10 +134,10 @@ if (!isReady) {
 // try to assign environment elastic ip address to new instance
 try {
   await ec2AssociateIp(nextInstanceId, getElasticIpAllocationId(environmentArgument));
-} catch (e) {
-  console.error(e);
+} catch (cause) {
+  console.error(cause);
   await attemptCleanup(nextInstanceId);
-  throw new Error('problem associating elastic ip with next instance');
+  throw new Error('problem associating elastic ip with next instance', { cause });
 }
 
 // try to terminate the previous instance

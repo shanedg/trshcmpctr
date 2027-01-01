@@ -91,7 +91,7 @@ function bruteForce(availableColors, expected, pattern) {
 
   // Next character in pattern is not known:
   const colorCandidates = Array.from(availableColors);
-  let candidate = null;
+  let candidate;
   let shortestTest = null;
   while (colorCandidates.length > 0) {
     candidate = colorCandidates.pop();

@@ -31,7 +31,7 @@
     "@trshcmpctr/markdownlint-config": "workspace:*",
     "@trshcmpctr/typescript": "workspace:*",
     "@types/node": "~24.19.1",
-    "eslint": "~9.39.1",
+    "eslint": "~10.17.0",
     "markdownlint-cli2": "~0.25.0"
   }
 }

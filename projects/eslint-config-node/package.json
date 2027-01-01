@@ -31,7 +31,7 @@
   "devDependencies": {
     "@trshcmpctr/eslint-config": "workspace:*",
     "@trshcmpctr/markdownlint-config": "workspace:*",
-    "eslint": "~9.39.1",
+    "eslint": "~10.17.0",
     "markdownlint-cli2": "~0.25.0"
   }
 }
