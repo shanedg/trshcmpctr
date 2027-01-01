@@ -4,4 +4,4 @@ src/config.json
 sessions
 
 # https://www.npmjs.com/package/lowdb#usage
-db.json
+db.jsonl
